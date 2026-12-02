@@ -229,7 +229,7 @@ export class Accordion {
     trigger?.ariaExpanded === 'false' && this.#toggle(content, true, true);
   };
 
-  #toggle(item: HTMLElement, isOpen: boolean, isMatch = false, isProgrammatic = false): void {
+  #toggle(item: HTMLElement, shouldOpen: boolean, isMatch = false, isProgrammatic = false): void {
     const binding = this.#bindings.get(item);
 
     if (!binding) {
@@ -238,12 +238,12 @@ export class Accordion {
 
     const { trigger, content } = binding;
 
-    if (trigger.ariaExpanded === `${isOpen}`) {
+    if (trigger.ariaExpanded === `${shouldOpen}`) {
       return;
     }
 
     if (
-      !isOpen &&
+      !shouldOpen &&
       !isProgrammatic &&
       !this.#settings.collapsible &&
       this.#triggerElements.filter((t) => t.ariaExpanded === 'true').length <= 1
@@ -253,7 +253,7 @@ export class Accordion {
 
     const name = trigger.getAttribute('data-accordion-name');
 
-    if (name && isOpen) {
+    if (name && shouldOpen) {
       const opened = this.#triggerElements.find(
         (t) =>
           t !== trigger &&
@@ -263,14 +263,14 @@ export class Accordion {
       opened && this.#toggle(opened, false, isMatch, true);
     }
 
-    this.#setLabel(trigger, isOpen);
+    this.#setLabel(trigger, shouldOpen);
     const startSize = !content.hidden ? content.offsetHeight : 0;
 
     if (content.hidden) {
       content.hidden = false;
     }
 
-    const endSize = isOpen ? content.scrollHeight : 0;
+    const endSize = shouldOpen ? content.scrollHeight : 0;
     binding.animation?.cancel();
     content.style.setProperty('overflow', 'clip');
     const { duration, easing } = this.#settings.animation;
@@ -279,7 +279,7 @@ export class Accordion {
       { duration: !isMatch ? duration : 0, easing },
     );
     binding.animation = animation;
-    trigger.setAttribute('aria-expanded', `${isOpen}`);
+    trigger.setAttribute('aria-expanded', `${shouldOpen}`);
 
     function cleanup(): void {
       if (binding?.animation === animation) {
