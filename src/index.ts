@@ -112,7 +112,7 @@ export class Accordion {
     }
 
     this.#buttons.length = 0;
-    !force && (await this.#waitAnimationsFinish());
+    force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
       force && this.#bindings.get(content)?.animation?.finish();
