@@ -106,12 +106,7 @@ export class Accordion {
     this.#eventController = null;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
-
-    for (const button of this.#buttons) {
-      button.destroy();
-    }
-
-    this.#buttons.length = 0;
+    this.#buttons.map((b) => b.destroy()).length = 0;
     force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
