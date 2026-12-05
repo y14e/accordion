@@ -74,10 +74,7 @@ export class Accordion {
       }
 
       const binding = this.#createBinding(item, trigger, content);
-
-      for (const element of [item, trigger, content]) {
-        this.#bindings.set(element, binding);
-      }
+      [item, trigger, content].map((e) => this.#bindings.set(e, binding));
     });
 
     this.#initialize();
@@ -207,10 +204,7 @@ export class Accordion {
     }
 
     trigger.ariaExpanded === 'false' && content.setAttribute('hidden', 'until-found');
-
-    for (const name of ['block-size', 'overflow'] as const) {
-      content.style.removeProperty(name);
-    }
+    (['block-size', 'overflow'] as const).map((n) => content.style.removeProperty(n));
   }
 
   #onContentBeforeMatch = (event: Event): void => {
