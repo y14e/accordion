@@ -74,7 +74,10 @@ export class Accordion {
       }
 
       const binding = this.#createBinding(item, trigger, content);
-      [item, trigger, content].map((e) => this.#bindings.set(e, binding));
+
+      for (const element of [item, trigger, content]) {
+        this.#bindings.set(element, binding);
+      }
     });
 
     this.#initialize();
@@ -103,7 +106,7 @@ export class Accordion {
     this.#eventController = null;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
-    this.#buttons.map((b) => b.destroy()).length = 0;
+    this.#buttons.map((v) => v.destroy()).length = 0;
     force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
@@ -204,7 +207,10 @@ export class Accordion {
     }
 
     trigger.ariaExpanded === 'false' && content.setAttribute('hidden', 'until-found');
-    (['block-size', 'overflow'] as const).map((n) => content.style.removeProperty(n));
+
+    for (const element of ['block-size', 'overflow'] as const) {
+      content.style.removeProperty(element);
+    }
   }
 
   #onContentBeforeMatch = (event: Event): void => {
@@ -235,7 +241,7 @@ export class Accordion {
       !shouldOpen &&
       !isProgrammatic &&
       !this.#settings.collapsible &&
-      this.#triggerElements.filter((t) => t.ariaExpanded === 'true').length <= 1
+      this.#triggerElements.filter((v) => v.ariaExpanded === 'true').length <= 1
     ) {
       return;
     }
@@ -244,10 +250,10 @@ export class Accordion {
 
     if (name && shouldOpen) {
       const opened = this.#triggerElements.find(
-        (t) =>
-          t !== trigger &&
-          t.getAttribute('data-accordion-name') === name &&
-          t.ariaExpanded === 'true',
+        (v) =>
+          v !== trigger &&
+          v.getAttribute('data-accordion-name') === name &&
+          v.ariaExpanded === 'true',
       );
       opened && this.#toggle(opened, false, isMatch, true);
     }
@@ -324,7 +330,7 @@ export class Accordion {
 function waitAnimationFinish(animation: Animation): Promise<void> {
   return ['finished', 'idle'].includes(animation.playState)
     ? Promise.resolve()
-    : new Promise((r) => animation.addEventListener('finish', () => r(), { once: true }));
+    : new Promise((v) => animation.addEventListener('finish', () => v(), { once: true }));
 }
 
 export type { Options as AccordionOptions };
