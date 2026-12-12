@@ -208,8 +208,8 @@ export class Accordion {
 
     trigger.ariaExpanded === 'false' && content.setAttribute('hidden', 'until-found');
 
-    for (const element of ['block-size', 'overflow'] as const) {
-      content.style.removeProperty(element);
+    for (const name of ['block-size', 'overflow'] as const) {
+      content.style.removeProperty(name);
     }
   }
 
