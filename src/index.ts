@@ -139,7 +139,6 @@ export class Accordion {
   #initialize(): void {
     saveAttributes(this.#triggerElements, [
       'aria-controls',
-      'aria-disabled',
       'aria-label',
       'id',
       'style',
@@ -165,7 +164,6 @@ export class Accordion {
       trigger.id ||= `accordion-trigger-${id}`;
 
       if (!this.#isFocusable(trigger)) {
-        trigger.setAttribute('aria-disabled', 'true');
         trigger.setAttribute('tabindex', '-1');
         trigger.style.setProperty('pointer-events', 'none');
       }
