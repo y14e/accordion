@@ -15,8 +15,7 @@ export class Accordion {
   #triggerElements!: HTMLElement[];
   #contentElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
-  #eventController: AbortController | null = null;
-  #animationController: AbortController | null = null;
+  #controller: AbortController | null = null;
   #cleanupRovingTabIndex: (() => void) | null = null;
   #buttons: Button[] = [];
   #isDestroyed = false;
@@ -102,8 +101,8 @@ export class Accordion {
     }
 
     this.#isDestroyed = true;
-    this.#eventController?.abort();
-    this.#eventController = null;
+    this.#controller?.abort();
+    this.#controller = null;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
     this.#buttons.map((v) => v.destroy()).length = 0;
@@ -114,8 +113,6 @@ export class Accordion {
       this.#onContentAnimationFinish(content);
     }
 
-    this.#animationController?.abort();
-    this.#animationController = null;
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
     this.#itemElements.length = 0;
     this.#triggerElements.length = 0;
@@ -145,8 +142,8 @@ export class Accordion {
       'tabindex',
     ]);
     saveAttributes(this.#contentElements, ['aria-labelledby', 'id', 'role']);
-    this.#eventController = new AbortController();
-    const { signal } = this.#eventController;
+    this.#controller = new AbortController();
+    const { signal } = this.#controller;
 
     this.#triggerElements.forEach((trigger, i) => {
       const id = generateBase62Random(4);
@@ -218,8 +215,14 @@ export class Accordion {
       return;
     }
 
-    const trigger = this.#bindings.get(content)?.trigger;
-    trigger?.ariaExpanded === 'false' && this.#toggle(content, true, true);
+    const binding = this.#bindings.get(content);
+
+    if (!binding) {
+      return;
+    }
+
+    const { trigger, item } = binding;
+    trigger?.ariaExpanded === 'false' && this.#toggle(item, true, true);
   };
 
   #toggle(item: HTMLElement, shouldOpen: boolean, isMatch = false, isProgrammatic = false): void {
@@ -273,15 +276,17 @@ export class Accordion {
     );
     binding.animation = animation;
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
+    const controller = new AbortController();
 
     function cleanup(): void {
+      controller.abort();
+
       if (binding?.animation === animation) {
         binding.animation = null;
       }
     }
 
-    this.#animationController = new AbortController();
-    const { signal } = this.#animationController;
+    const { signal } = controller;
     animation.addEventListener('cancel', cleanup, { once: true, signal });
 
     animation.addEventListener(
