@@ -1,8 +1,4 @@
 export interface AccordionOptions {
-  animation: {
-    duration: number;
-    easing: string;
-  };
   collapsible: boolean;
   selector: {
     content: string;
@@ -12,7 +8,9 @@ export interface AccordionOptions {
 }
 
 export type Binding = {
-  animation: Animation | null;
+  animation: {
+    cancel: (() => void) | null;
+  };
   content: HTMLElement;
   item: HTMLElement;
   trigger: HTMLElement;

@@ -32,11 +32,6 @@ export class Accordion {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Accordion.defaults), options);
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.#settings.animation.duration = 0;
-    }
-
     const { item, trigger, content } = this.#settings.selector;
     const NOT_NESTED = `:not(:scope ${content} *)`;
     this.#itemElements = [...this.#element.querySelectorAll<HTMLElement>(`${item}${NOT_NESTED}`)];
@@ -95,7 +90,7 @@ export class Accordion {
     this.#toggle(item, false);
   }
 
-  async destroy(force = false): Promise<void> {
+  async destroy(): Promise<void> {
     if (this.#isDestroyed) {
       return;
     }
@@ -106,10 +101,8 @@ export class Accordion {
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
     this.#buttons.map((v) => v.destroy()).length = 0;
-    force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
-      force && this.#bindings.get(content)?.animation?.finish();
       this.#onContentAnimationFinish(content);
     }
 
@@ -155,9 +148,9 @@ export class Accordion {
 
       content.id ||= `accordion-content-${id}`;
       addAttributeToken(trigger, 'aria-controls', content.id);
-      const isOpened = trigger.ariaExpanded === 'true';
-      trigger.setAttribute('aria-expanded', `${isOpened}`);
-      this.#setLabel(trigger, isOpened);
+      const isOpen = trigger.ariaExpanded === 'true';
+      trigger.setAttribute('aria-expanded', `${isOpen}`);
+      this.#setLabel(trigger, isOpen);
       trigger.id ||= `accordion-trigger-${id}`;
 
       if (!this.#isFocusable(trigger)) {
@@ -195,17 +188,15 @@ export class Accordion {
   };
 
   #onContentAnimationFinish(content: HTMLElement): void {
-    const trigger = this.#bindings.get(content)?.trigger;
-
-    if (!trigger) {
+    const isOpen = this.#bindings.get(content)?.trigger?.ariaExpanded === 'true';
+    if (isOpen) {
+      content.style.setProperty('--accordion-size', 'auto');
       return;
     }
-
-    trigger.ariaExpanded === 'false' && content.setAttribute('hidden', 'until-found');
-
-    for (const name of ['block-size', 'overflow'] as const) {
-      content.style.removeProperty(name);
-    }
+    content.setAttribute('hidden', 'until-found');
+    const peekSize =
+      getComputedStyle(content).getPropertyValue('--accordion-peek-size').trim() || '0px';
+    content.style.setProperty('--accordion-size', peekSize);
   }
 
   #onContentBeforeMatch = (event: Event): void => {
@@ -222,10 +213,10 @@ export class Accordion {
     }
 
     const { trigger, item } = binding;
-    trigger?.ariaExpanded === 'false' && this.#toggle(item, true, true);
+    trigger?.ariaExpanded === 'false' && this.#toggle(item, true);
   };
 
-  #toggle(item: HTMLElement, shouldOpen: boolean, isMatch = false, isProgrammatic = false): void {
+  #toggle(item: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
     const binding = this.#bindings.get(item);
 
     if (!binding) {
@@ -250,59 +241,33 @@ export class Accordion {
     const name = trigger.getAttribute('data-accordion-name');
 
     if (name && shouldOpen) {
-      const opened = this.#triggerElements.find(
+      const open = this.#triggerElements.find(
         (v) =>
           v !== trigger &&
           v.getAttribute('data-accordion-name') === name &&
           v.ariaExpanded === 'true',
       );
-      opened && this.#toggle(opened, false, isMatch, true);
+      open && this.#toggle(open, false, true);
     }
 
     this.#setLabel(trigger, shouldOpen);
-    const startSize = !content.hidden ? content.offsetHeight : 0;
-
+    const startSize = content.getBoundingClientRect().height;
+    const peekSize =
+      getComputedStyle(content).getPropertyValue('--accordion-peek-size').trim() || '0px';
     if (content.hidden) {
       content.hidden = false;
     }
-
-    const endSize = shouldOpen ? content.scrollHeight : 0;
-    binding.animation?.cancel();
-    content.style.setProperty('overflow', 'clip');
-    const { duration, easing } = this.#settings.animation;
-    const animation = content.animate(
-      { blockSize: [`${startSize}px`, `${endSize}px`] },
-      { duration: !isMatch ? duration : 0, easing },
-    );
-    binding.animation = animation;
+    const endSize = shouldOpen ? content.scrollHeight : peekSize;
+    binding.animation.cancel?.();
+    content.style.setProperty('--accordion-size', `${startSize}px`);
+    void content.offsetHeight;
+    content.style.setProperty('--accordion-size', `${endSize}px`);
+    onAnimationFinish(content, binding, this.#onContentAnimationFinish.bind(this));
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
-    const controller = new AbortController();
-
-    function cleanup(): void {
-      controller.abort();
-
-      if (binding?.animation === animation) {
-        binding.animation = null;
-      }
-    }
-
-    const { signal } = controller;
-    animation.addEventListener('cancel', cleanup, { once: true, signal });
-
-    animation.addEventListener(
-      'finish',
-      () => {
-        if (binding?.animation === animation) {
-          this.#onContentAnimationFinish(content);
-          cleanup();
-        }
-      },
-      { once: true, signal },
-    );
   }
 
   #createBinding(item: HTMLElement, trigger: HTMLElement, content: HTMLElement): Binding {
-    return { animation: null, content, item, trigger };
+    return { animation: { cancel: null }, content, item, trigger };
   }
 
   #isFocusable(element: HTMLElement): boolean {
@@ -314,26 +279,36 @@ export class Accordion {
   }
 
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {
-    const label = trigger.getAttribute(`data-accordion-${isOpen ? 'opened' : 'closed'}-label`);
+    const label = trigger.getAttribute(`data-accordion-${isOpen ? 'open' : 'closed'}-label`);
     label && trigger.setAttribute('aria-label', label);
-  }
-
-  async #waitAnimationsFinish(): Promise<void> {
-    const promises: Promise<void>[] = [];
-
-    for (const content of this.#contentElements) {
-      const animation = this.#bindings.get(content)?.animation;
-      animation && promises.push(waitAnimationFinish(animation));
-    }
-
-    await Promise.allSettled(promises);
   }
 }
 
-function waitAnimationFinish(animation: Animation): Promise<void> {
-  return ['finished', 'idle'].includes(animation.playState)
-    ? Promise.resolve()
-    : new Promise((v) => animation.addEventListener('finish', () => v(), { once: true }));
+async function onAnimationFinish(
+  content: HTMLElement,
+  binding: Binding,
+  callback: (_: HTMLElement) => void,
+) {
+  const animations = content.getAnimations({ subtree: false });
+
+  if (!animations.length) {
+    callback(content);
+    return;
+  }
+
+  let isCancelled = false;
+
+  binding.animation.cancel = () => {
+    isCancelled = true;
+    binding.animation.cancel = null;
+  };
+
+  await Promise.allSettled(animations.map((v) => v.finished));
+
+  if (!isCancelled) {
+    callback(content);
+    binding.animation.cancel = null;
+  }
 }
 
 export type { Options as AccordionOptions };
