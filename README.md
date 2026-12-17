@@ -34,10 +34,6 @@ new Accordion(element, options);
 
 ```ts
 interface AccordionOptions {
-  animation: {
-    duration: number;   // ms (default: 300)
-    easing: string;     // <easing-function> (default: 'ease')
-  };
   collapsible: boolean; // default: true
   selector: {
     content: string;    // default: '[data-accordion-content]'
@@ -55,9 +51,6 @@ Override the global default settings applied to all accordion instances.
 import { Accordion } from '@y14e/accordion';
 
 Accordion.defaults = {
-  animation: {
-    duration: 1000,
-  },
   selector: {
     content: '.content',
     item: '.item',
