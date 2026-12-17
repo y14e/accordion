@@ -84,10 +84,8 @@ accordion.close(item);
 Destroys the instance and cleans up all event listeners.
 
 ```ts
-accordion.destroy(force);
-// => Promise<void>
-//
-// force (optional): If true, skips waiting for animations to finish.
+accordion.destroy();
+// => void
 ```
 
 ### `open`
