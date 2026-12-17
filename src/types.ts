@@ -8,9 +8,6 @@ export interface AccordionOptions {
 }
 
 export type Binding = {
-  animation: {
-    cancel: (() => void) | null;
-  };
   content: HTMLElement;
   item: HTMLElement;
   trigger: HTMLElement;

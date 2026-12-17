@@ -2,6 +2,7 @@ import { addAttributeToken, restoreAttributes, saveAttributes } from '@y14e/attr
 import { generateBase62Random } from '@y14e/basen';
 import { Button } from '@y14e/button';
 import { createRovingTabIndex } from '@y14e/roving-tabindex';
+import { onAnimationsFinish } from './animation';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, AccordionOptions as Options } from './types';
@@ -90,7 +91,7 @@ export class Accordion {
     this.#toggle(item, false);
   }
 
-  async destroy(): Promise<void> {
+  destroy(): void {
     if (this.#isDestroyed) {
       return;
     }
@@ -103,7 +104,7 @@ export class Accordion {
     this.#buttons.map((v) => v.destroy()).length = 0;
 
     for (const content of this.#contentElements) {
-      this.#onContentAnimationFinish(content);
+      this.#onContentAnimationsFinish(content);
     }
 
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
@@ -187,16 +188,10 @@ export class Accordion {
     item && this.#toggle(item, trigger.ariaExpanded === 'false');
   };
 
-  #onContentAnimationFinish(content: HTMLElement): void {
+  #onContentAnimationsFinish(content: HTMLElement): void {
     const isOpen = this.#bindings.get(content)?.trigger?.ariaExpanded === 'true';
-    if (isOpen) {
-      content.style.setProperty('--accordion-size', 'auto');
-      return;
-    }
-    content.setAttribute('hidden', 'until-found');
-    const peekSize =
-      getComputedStyle(content).getPropertyValue('--accordion-peek-size').trim() || '0px';
-    content.style.setProperty('--accordion-size', peekSize);
+    isOpen || content.setAttribute('hidden', 'until-found');
+    content.style.setProperty('--accordion-content-height', `${isOpen ? 'auto' : '0px'}`);
   }
 
   #onContentBeforeMatch = (event: Event): void => {
@@ -252,22 +247,21 @@ export class Accordion {
 
     this.#setLabel(trigger, shouldOpen);
     const startSize = content.getBoundingClientRect().height;
-    const peekSize =
-      getComputedStyle(content).getPropertyValue('--accordion-peek-size').trim() || '0px';
+
     if (content.hidden) {
       content.hidden = false;
     }
-    const endSize = shouldOpen ? content.scrollHeight : peekSize;
-    binding.animation.cancel?.();
-    content.style.setProperty('--accordion-size', `${startSize}px`);
+
+    const endSize = shouldOpen ? content.scrollHeight : 0;
+    content.style.setProperty('--accordion-content-height', `${startSize}px`);
     void content.offsetHeight;
-    content.style.setProperty('--accordion-size', `${endSize}px`);
-    onAnimationFinish(content, binding, this.#onContentAnimationFinish.bind(this));
+    content.style.setProperty('--accordion-content-height', `${endSize}px`);
+    onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
   }
 
   #createBinding(item: HTMLElement, trigger: HTMLElement, content: HTMLElement): Binding {
-    return { animation: { cancel: null }, content, item, trigger };
+    return { content, item, trigger };
   }
 
   #isFocusable(element: HTMLElement): boolean {
@@ -281,33 +275,6 @@ export class Accordion {
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {
     const label = trigger.getAttribute(`data-accordion-${isOpen ? 'open' : 'closed'}-label`);
     label && trigger.setAttribute('aria-label', label);
-  }
-}
-
-async function onAnimationFinish(
-  content: HTMLElement,
-  binding: Binding,
-  callback: (_: HTMLElement) => void,
-) {
-  const animations = content.getAnimations({ subtree: false });
-
-  if (!animations.length) {
-    callback(content);
-    return;
-  }
-
-  let isCancelled = false;
-
-  binding.animation.cancel = () => {
-    isCancelled = true;
-    binding.animation.cancel = null;
-  };
-
-  await Promise.allSettled(animations.map((v) => v.finished));
-
-  if (!isCancelled) {
-    callback(content);
-    binding.animation.cancel = null;
   }
 }
 
