@@ -245,8 +245,9 @@ export class Accordion {
       open && this.#toggle(open, false, true);
     }
 
+    trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
-    const startSize = content.getBoundingClientRect().height;
+    const startSize = shouldOpen ? 0 : content.offsetHeight;
 
     if (content.hidden) {
       content.hidden = false;
@@ -257,7 +258,6 @@ export class Accordion {
     void content.offsetHeight;
     content.style.setProperty('--accordion-content-height', `${endSize}px`);
     onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
-    trigger.setAttribute('aria-expanded', `${shouldOpen}`);
   }
 
   #createBinding(item: HTMLElement, trigger: HTMLElement, content: HTMLElement): Binding {
