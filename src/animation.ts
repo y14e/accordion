@@ -1,10 +1,10 @@
-const unsubscribers = new WeakMap<HTMLElement, () => void>();
+const unregisters = new WeakMap<HTMLElement, () => void>();
 
 export async function onAnimationsFinish(
   element: HTMLElement,
   callback: (_: HTMLElement) => void,
 ): Promise<void> {
-  unsubscribers.get(element)?.();
+  unregisters.get(element)?.();
   const animations = element.getAnimations({ subtree: false });
 
   if (!animations.length) {
@@ -12,17 +12,17 @@ export async function onAnimationsFinish(
     return;
   }
 
-  let isSubscribed = true;
+  let isRegistered = true;
 
-  unsubscribers.set(element, () => {
-    isSubscribed = false;
-    unsubscribers.delete(element);
+  unregisters.set(element, () => {
+    isRegistered = false;
+    unregisters.delete(element);
   });
 
   await Promise.allSettled(animations.map((v) => v.finished));
 
-  if (isSubscribed) {
-    unsubscribers.delete(element);
+  if (isRegistered) {
+    unregisters.delete(element);
     callback(element);
   }
 }

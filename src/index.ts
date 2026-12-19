@@ -247,16 +247,16 @@ export class Accordion {
 
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
-    const startSize = shouldOpen ? 0 : content.offsetHeight;
+    const startHeight = shouldOpen ? 0 : content.scrollHeight;
 
     if (content.hidden) {
       content.hidden = false;
     }
 
-    const endSize = shouldOpen ? content.scrollHeight : 0;
-    content.style.setProperty('--accordion-content-height', `${startSize}px`);
+    const endHeight = shouldOpen ? content.scrollHeight : 0;
+    content.style.setProperty('--accordion-content-height', `${startHeight}px`);
     void content.offsetHeight;
-    content.style.setProperty('--accordion-content-height', `${endSize}px`);
+    content.style.setProperty('--accordion-content-height', `${endHeight}px`);
     onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
   }
 
