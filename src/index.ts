@@ -68,7 +68,7 @@ export class Accordion {
         return;
       }
 
-      const binding = this.#createBinding(item, trigger, content);
+      const binding = { content, item, trigger };
 
       for (const element of [item, trigger, content]) {
         this.#bindings.set(element, binding);
@@ -108,6 +108,12 @@ export class Accordion {
     }
 
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
+
+    for (const content of this.#contentElements) {
+      content.style.removeProperty('--accordion-content-height');
+      content.getAttribute('style') || content.removeAttribute('style');
+    }
+
     this.#itemElements.length = 0;
     this.#triggerElements.length = 0;
     this.#contentElements.length = 0;
@@ -128,13 +134,7 @@ export class Accordion {
   }
 
   #initialize(): void {
-    saveAttributes(this.#triggerElements, [
-      'aria-controls',
-      'aria-label',
-      'id',
-      'style',
-      'tabindex',
-    ]);
+    saveAttributes(this.#triggerElements, ['aria-controls', 'aria-label', 'id']);
     saveAttributes(this.#contentElements, ['aria-labelledby', 'id', 'role']);
     this.#controller = new AbortController();
     const { signal } = this.#controller;
@@ -153,12 +153,6 @@ export class Accordion {
       trigger.setAttribute('aria-expanded', `${isOpen}`);
       this.#setLabel(trigger, isOpen);
       trigger.id ||= `accordion-trigger-${id}`;
-
-      if (!this.#isFocusable(trigger)) {
-        trigger.setAttribute('tabindex', '-1');
-        trigger.style.setProperty('pointer-events', 'none');
-      }
-
       trigger.addEventListener('click', this.#onTriggerClick, { signal });
       this.#buttons.push(new Button(trigger));
       addAttributeToken(content, 'aria-labelledby', trigger.id);
@@ -258,14 +252,6 @@ export class Accordion {
     void content.offsetHeight;
     content.style.setProperty('--accordion-content-height', `${endHeight}px`);
     onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
-  }
-
-  #createBinding(item: HTMLElement, trigger: HTMLElement, content: HTMLElement): Binding {
-    return { content, item, trigger };
-  }
-
-  #isFocusable(element: HTMLElement): boolean {
-    return !element.hasAttribute('disabled') && element.tabIndex >= 0;
   }
 
   #isValidItem(item: HTMLElement): boolean {
