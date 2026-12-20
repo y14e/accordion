@@ -1,8 +1,8 @@
+import { onAnimationsFinish } from '@y14e/animation';
 import { addAttributeToken, restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { generateBase62Random } from '@y14e/basen';
 import { Button } from '@y14e/button';
 import { createRovingTabIndex } from '@y14e/roving-tabindex';
-import { onAnimationsFinish } from './animation';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, AccordionOptions as Options } from './types';
@@ -154,7 +154,7 @@ export class Accordion {
       this.#setLabel(trigger, isOpen);
       trigger.id ||= `accordion-trigger-${id}`;
       trigger.addEventListener('click', this.#onTriggerClick, { signal });
-      this.#buttons.push(new Button(trigger));
+      this.#buttons.push(new Button(trigger, { internal: true }));
       addAttributeToken(content, 'aria-labelledby', trigger.id);
       content.setAttribute('role', 'region');
       content.addEventListener('beforematch', this.#onContentBeforeMatch, { signal });
