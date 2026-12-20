@@ -1,4 +1,4 @@
-import { onAnimationsFinish } from '@y14e/animation';
+import { onAnimationsEnd } from '@y14e/animation';
 import { addAttributeToken, restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { generateBase62Random } from '@y14e/basen';
 import { Button } from '@y14e/button';
@@ -104,7 +104,7 @@ export class Accordion {
     this.#buttons.map((v) => v.destroy()).length = 0;
 
     for (const content of this.#contentElements) {
-      this.#onContentAnimationsFinish(content);
+      this.#onContentAnimationsEnd(content);
     }
 
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
@@ -181,7 +181,7 @@ export class Accordion {
     this.#toggle(trigger, trigger.ariaExpanded === 'false');
   };
 
-  #onContentAnimationsFinish(content: HTMLElement): void {
+  #onContentAnimationsEnd(content: HTMLElement): void {
     const isOpen = this.#bindings.get(content)?.trigger?.ariaExpanded === 'true';
     isOpen || content.setAttribute('hidden', 'until-found');
     content.style.setProperty('--accordion-content-height', `${isOpen ? 'auto' : '0px'}`);
@@ -223,28 +223,28 @@ export class Accordion {
     const name = trigger.getAttribute('data-accordion-name');
 
     if (name && shouldOpen) {
-      const open = this.#triggerElements.find(
+      const current = this.#triggerElements.find(
         (v) =>
           v !== trigger &&
           v.getAttribute('data-accordion-name') === name &&
           v.ariaExpanded === 'true',
       );
-      open && this.#toggle(open, false, true);
+      current && this.#toggle(current, false, true);
     }
 
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
-    const startHeight = shouldOpen ? 0 : content.scrollHeight;
 
-    if (content.hidden) {
+    if (shouldOpen) {
       content.hidden = false;
     }
 
-    const endHeight = shouldOpen ? content.scrollHeight : 0;
-    content.style.setProperty('--accordion-content-height', `${startHeight}px`);
-    void content.offsetHeight;
-    content.style.setProperty('--accordion-content-height', `${endHeight}px`);
-    onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
+    const { style } = content;
+    const height = content.scrollHeight;
+    style.setProperty('--accordion-content-height', `${shouldOpen ? 0 : height}px`);
+    void content.offsetHeight; // Force reflow
+    style.setProperty('--accordion-content-height', `${shouldOpen ? height : 0}px`);
+    onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
   }
 
   #isValidItem(item: HTMLElement): boolean {
