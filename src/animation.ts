@@ -5,13 +5,6 @@ export async function onAnimationsFinish(
   callback: (_: HTMLElement) => void,
 ): Promise<void> {
   unregisters.get(element)?.();
-  const animations = element.getAnimations({ subtree: false });
-
-  if (!animations.length) {
-    callback(element);
-    return;
-  }
-
   let isRegistered = true;
 
   unregisters.set(element, () => {
@@ -19,7 +12,20 @@ export async function onAnimationsFinish(
     unregisters.delete(element);
   });
 
-  await Promise.allSettled(animations.map((v) => v.finished));
+  const animations = element.getAnimations();
+  await Promise.allSettled([
+    ...animations.map((v) => v.finished),
+    new Promise((v) =>
+      setTimeout(
+        v,
+        Math.max(
+          ...getComputedStyle(element)
+            .transitionDuration.split(',')
+            .map((v) => parseFloat(v.trim()) * 1000 || 0),
+        ),
+      ),
+    ),
+  ]);
 
   if (isRegistered) {
     unregisters.delete(element);

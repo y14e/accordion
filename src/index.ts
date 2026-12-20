@@ -140,13 +140,13 @@ export class Accordion {
     const { signal } = this.#controller;
 
     this.#triggerElements.forEach((trigger, i) => {
-      const id = generateBase62Random(4);
       const content = this.#contentElements[i];
 
       if (!content) {
         return;
       }
 
+      const id = generateBase62Random(4);
       content.id ||= `accordion-content-${id}`;
       addAttributeToken(trigger, 'aria-controls', content.id);
       const isOpen = trigger.ariaExpanded === 'true';
@@ -178,8 +178,7 @@ export class Accordion {
       return;
     }
 
-    const item = this.#bindings.get(trigger)?.item;
-    item && this.#toggle(item, trigger.ariaExpanded === 'false');
+    this.#toggle(trigger, trigger.ariaExpanded === 'false');
   };
 
   #onContentAnimationsFinish(content: HTMLElement): void {
@@ -195,18 +194,12 @@ export class Accordion {
       return;
     }
 
-    const binding = this.#bindings.get(content);
-
-    if (!binding) {
-      return;
-    }
-
-    const { trigger, item } = binding;
-    trigger?.ariaExpanded === 'false' && this.#toggle(item, true);
+    const trigger = this.#bindings.get(content)?.trigger;
+    trigger?.ariaExpanded === 'false' && this.#toggle(trigger, true);
   };
 
-  #toggle(item: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
-    const binding = this.#bindings.get(item);
+  #toggle(element: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
+    const binding = this.#bindings.get(element);
 
     if (!binding) {
       return;
