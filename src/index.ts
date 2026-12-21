@@ -110,8 +110,9 @@ export class Accordion {
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
 
     for (const content of this.#contentElements) {
-      content.style.removeProperty('--accordion-content-height');
-      content.getAttribute('style') || content.removeAttribute('style');
+      const { style } = content;
+      style.removeProperty('--accordion-content-height');
+      style.cssText || content.removeAttribute('style');
     }
 
     this.#itemElements.length = 0;
@@ -147,12 +148,12 @@ export class Accordion {
       }
 
       const id = generateBase62Random(4);
-      content.id ||= `accordion-content-${id}`;
+      content.setAttribute('id', content.id || `accordion-content-${id}`);
       addAttributeToken(trigger, 'aria-controls', content.id);
       const isOpen = trigger.ariaExpanded === 'true';
       trigger.setAttribute('aria-expanded', `${isOpen}`);
       this.#setLabel(trigger, isOpen);
-      trigger.id ||= `accordion-trigger-${id}`;
+      trigger.setAttribute('id', trigger.id || `accordion-trigger-${id}`);
       trigger.addEventListener('click', this.#onTriggerClick, { signal });
       this.#buttons.push(new Button(trigger, { internal: true }));
       addAttributeToken(content, 'aria-labelledby', trigger.id);
@@ -234,11 +235,7 @@ export class Accordion {
 
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
-
-    if (shouldOpen) {
-      content.hidden = false;
-    }
-
+    shouldOpen && content.removeAttribute('hidden');
     const { style } = content;
     const height = content.scrollHeight;
     style.setProperty('--accordion-content-height', `${shouldOpen ? 0 : height}px`);
