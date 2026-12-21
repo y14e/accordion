@@ -235,7 +235,11 @@ export class Accordion {
 
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
-    shouldOpen && content.removeAttribute('hidden');
+
+    if (shouldOpen) {
+      content.hidden = false;
+    }
+
     const { style } = content;
     const height = content.scrollHeight;
     style.setProperty('--accordion-content-height', `${shouldOpen ? 0 : height}px`);
