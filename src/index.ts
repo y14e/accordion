@@ -110,6 +110,7 @@ export class Accordion {
     restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
 
     for (const content of this.#contentElements) {
+      content.removeAttribute('data-hidden');
       const { style } = content;
       style.removeProperty('--accordion-content-height');
       style.cssText || content.removeAttribute('style');
@@ -157,6 +158,7 @@ export class Accordion {
       trigger.addEventListener('click', this.#onTriggerClick, { signal });
       this.#buttons.push(new Button(trigger, { internal: true }));
       addAttributeToken(content, 'aria-labelledby', trigger.id);
+      isOpen || content.setAttribute('data-hidden', '');
       content.setAttribute('role', 'region');
       content.addEventListener('beforematch', this.#onContentBeforeMatch, { signal });
     });
@@ -184,7 +186,13 @@ export class Accordion {
 
   #onContentAnimationsEnd(content: HTMLElement): void {
     const isOpen = this.#bindings.get(content)?.trigger?.ariaExpanded === 'true';
-    isOpen || content.setAttribute('hidden', 'until-found');
+
+    if (isOpen) {
+      content.removeAttribute('data-hidden');
+    } else {
+      content.setAttribute('hidden', 'until-found');
+    }
+
     content.style.setProperty('--accordion-content-height', `${isOpen ? 'auto' : '0px'}`);
   }
 
@@ -237,7 +245,10 @@ export class Accordion {
     this.#setLabel(trigger, shouldOpen);
 
     if (shouldOpen) {
+      content.removeAttribute('data-hidden');
       content.hidden = false;
+    } else {
+      content.setAttribute('data-hidden', '');
     }
 
     const { style } = content;
