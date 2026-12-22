@@ -221,14 +221,11 @@ export class Accordion {
       return;
     }
 
-    const name = trigger.getAttribute('data-accordion-name');
+    const name = trigger.getAttribute('data-name');
 
     if (name && shouldOpen) {
       const current = this.#triggerElements.find(
-        (v) =>
-          v !== trigger &&
-          v.getAttribute('data-accordion-name') === name &&
-          v.ariaExpanded === 'true',
+        (v) => v !== trigger && v.getAttribute('data-name') === name && v.ariaExpanded === 'true',
       );
       current && this.#toggle(current, false, true);
     }
