@@ -112,7 +112,11 @@ export class Accordion {
     for (const content of this.#contentElements) {
       content.removeAttribute('data-hidden');
       const { style } = content;
-      style.removeProperty('--accordion-content-height');
+
+      for (const prop of ['width', 'height'] as const) {
+        style.removeProperty(`--accordion-content-${prop}`);
+      }
+
       style.cssText || content.removeAttribute('style');
     }
 
@@ -193,7 +197,11 @@ export class Accordion {
       content.setAttribute('hidden', 'until-found');
     }
 
-    content.style.setProperty('--accordion-content-height', `${isOpen ? 'auto' : '0px'}`);
+    const value = isOpen ? 'auto' : '0px';
+
+    for (const prop of ['width', 'height'] as const) {
+      content.style.setProperty(`--accordion-content-${prop}`, value);
+    }
   }
 
   #onContentBeforeMatch = (event: Event): void => {
@@ -251,11 +259,21 @@ export class Accordion {
       content.setAttribute('data-hidden', '');
     }
 
+    const props = ['width', 'height'] as const;
     const { style } = content;
-    const height = content.scrollHeight;
-    style.setProperty('--accordion-content-height', `${shouldOpen ? 0 : height}px`);
+    const prefix = '--accordion-content-';
+    const sizes = { height: content.scrollHeight, width: content.scrollWidth };
+
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? 0 : sizes[prop]}px`);
+    }
+
     void content.offsetHeight; // Force reflow
-    style.setProperty('--accordion-content-height', `${shouldOpen ? height : 0}px`);
+
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? sizes[prop] : 0}px`);
+    }
+
     onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
   }
 
