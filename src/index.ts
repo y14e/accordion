@@ -2,7 +2,6 @@ import { onAnimationsEnd } from '@y14e/animation';
 import { addAttributeToken, restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { generateBase62Random } from '@y14e/basen';
 import { Button } from '@y14e/button';
-import { createRovingTabIndex } from '@y14e/roving-tabindex';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, AccordionOptions as Options } from './types';
@@ -17,7 +16,6 @@ export class Accordion {
   #contentElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
-  #cleanupRovingTabIndex: (() => void) | null = null;
   #buttons: Button[] = [];
   #isDestroyed = false;
 
@@ -99,8 +97,6 @@ export class Accordion {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#cleanupRovingTabIndex?.();
-    this.#cleanupRovingTabIndex = null;
     this.#buttons.map((v) => v.destroy()).length = 0;
 
     for (const content of this.#contentElements) {
@@ -167,13 +163,6 @@ export class Accordion {
       content.addEventListener('beforematch', this.#onContentBeforeMatch, { signal });
     });
 
-    const { trigger, content } = this.#settings.selector;
-    this.#cleanupRovingTabIndex = createRovingTabIndex(this.#element, {
-      direction: 'vertical',
-      navigationOnly: true,
-      selector: `${trigger}:not(:scope ${content} *)`,
-      wrap: true,
-    });
     this.#element.setAttribute('data-accordion-initialized', '');
   }
 
