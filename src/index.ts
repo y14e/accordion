@@ -90,7 +90,8 @@ export class Accordion {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#buttons.map((v) => v.destroy()).length = 0;
+    this.#buttons.map((v) => v.destroy());
+    this.#buttons.length = 0;
 
     for (const content of this.#contentElements) {
       this.#onContentAnimationsEnd(content);
