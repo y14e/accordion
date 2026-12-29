@@ -31,9 +31,11 @@ export class Accordion {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Accordion.defaults), options);
-    const { item, trigger, content } = this.#settings.selector;
-    const NOT_NESTED = `:not(:scope ${content} *)`;
-    this.#itemElements = [...this.#element.querySelectorAll<HTMLElement>(`${item}${NOT_NESTED}`)];
+    const { selector } = this.#settings;
+    const NOT_NESTED = `:not(:scope ${selector.content} *)`;
+    this.#itemElements = [
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.item}${NOT_NESTED}`),
+    ];
 
     if (!this.#itemElements.length) {
       console.warn('Missing item elements');
@@ -41,7 +43,7 @@ export class Accordion {
     }
 
     this.#triggerElements = [
-      ...this.#element.querySelectorAll<HTMLElement>(`${trigger}${NOT_NESTED}`),
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.trigger}${NOT_NESTED}`),
     ];
 
     if (!this.#triggerElements.length) {
@@ -50,7 +52,7 @@ export class Accordion {
     }
 
     this.#contentElements = [
-      ...this.#element.querySelectorAll<HTMLElement>(`${content}${NOT_NESTED}`),
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.content}${NOT_NESTED}`),
     ];
 
     if (!this.#contentElements.length) {
@@ -77,15 +79,6 @@ export class Accordion {
   }
 
   close(item: HTMLElement): void {
-    if (this.#isDestroyed) {
-      return;
-    }
-
-    if (!this.#isValidItem(item)) {
-      console.warn('Invalid item element');
-      return;
-    }
-
     this.#toggle(item, false);
   }
 
@@ -123,15 +116,6 @@ export class Accordion {
   }
 
   open(item: HTMLElement): void {
-    if (this.#isDestroyed) {
-      return;
-    }
-
-    if (!this.#isValidItem(item)) {
-      console.warn('Invalid item element');
-      return;
-    }
-
     this.#toggle(item, true);
   }
 
@@ -174,7 +158,8 @@ export class Accordion {
       return;
     }
 
-    this.#toggle(trigger, trigger.ariaExpanded === 'false');
+    const { item } = this.#bindings.get(trigger) ?? {};
+    item && this.#toggle(item, trigger.ariaExpanded === 'false');
   };
 
   #onContentAnimationsEnd(content: HTMLElement): void {
@@ -200,18 +185,25 @@ export class Accordion {
       return;
     }
 
-    const trigger = this.#bindings.get(content)?.trigger;
-    trigger?.ariaExpanded === 'false' && this.#toggle(trigger, true);
+    const { item, trigger } = this.#bindings.get(content) ?? {};
+    item && trigger?.ariaExpanded === 'false' && this.#toggle(item, true);
   };
 
-  #toggle(element: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
-    const binding = this.#bindings.get(element);
-
-    if (!binding) {
+  #toggle(item: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
+    if (this.#isDestroyed) {
       return;
     }
 
-    const { trigger, content } = binding;
+    if (!item.matches(this.#settings.selector.item) || !this.#bindings.has(item)) {
+      console.warn('Invalid item element');
+      return;
+    }
+
+    const { trigger, content } = this.#bindings.get(item) ?? {};
+
+    if (!trigger || !content) {
+      return;
+    }
 
     if (trigger.ariaExpanded === `${shouldOpen}`) {
       return;
@@ -235,7 +227,8 @@ export class Accordion {
           v.getAttribute('data-accordion-name') === name &&
           v.ariaExpanded === 'true',
       );
-      current && this.#toggle(current, false, true);
+      const { item } = (current && this.#bindings.get(current)) ?? {};
+      item && this.#toggle(item, false, true);
     }
 
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
@@ -264,10 +257,6 @@ export class Accordion {
     }
 
     onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
-  }
-
-  #isValidItem(item: HTMLElement): boolean {
-    return item.matches(this.#settings.selector.item) && this.#bindings.has(item);
   }
 
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {
