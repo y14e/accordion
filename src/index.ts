@@ -15,7 +15,8 @@ export class Accordion {
   #triggerElements!: HTMLElement[];
   #panelElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
-  #controller: AbortController | null = null;
+  #eventController: AbortController | null = null;
+  #animationController: AbortController | null = null;
   #buttons: Button[] = [];
   #isDestroyed = false;
 
@@ -88,8 +89,10 @@ export class Accordion {
     }
 
     this.#isDestroyed = true;
-    this.#controller?.abort();
-    this.#controller = null;
+    this.#eventController?.abort();
+    this.#eventController = null;
+    this.#animationController?.abort();
+    this.#animationController = null;
     this.#buttons.forEach((v) => v.destroy());
     this.#buttons.length = 0;
 
@@ -120,8 +123,8 @@ export class Accordion {
   #initialize(): void {
     saveAttributes(this.#triggerElements, ['aria-controls', 'aria-label', 'id']);
     saveAttributes(this.#panelElements, ['aria-labelledby', 'id', 'role']);
-    this.#controller = new AbortController();
-    const { signal } = this.#controller;
+    this.#eventController = new AbortController();
+    const { signal } = this.#eventController;
 
     this.#itemElements.forEach((item, i) => {
       const trigger = this.#triggerElements[i];
@@ -153,6 +156,7 @@ export class Accordion {
       panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     });
 
+    this.#animationController = new AbortController();
     this.#element.setAttribute('data-accordion-initialized', '');
   }
 
@@ -189,10 +193,10 @@ export class Accordion {
     }
 
     const { item, trigger } = this.#bindings.get(panel) ?? {};
-    item && trigger?.ariaExpanded === 'false' && this.#toggle(item, true);
+    item && trigger?.ariaExpanded === 'false' && this.#toggle(item, true, false, true);
   };
 
-  #toggle(item: HTMLElement, shouldOpen: boolean, isProgrammatic = false): void {
+  #toggle(item: HTMLElement, shouldOpen: boolean, isProgrammatic = false, isMatch = false): void {
     if (this.#isDestroyed) {
       return;
     }
@@ -257,7 +261,14 @@ export class Accordion {
     }
 
     setSize(shouldOpen);
-    onAnimationsEnd(panel, this.#onPanelAnimationsEnd.bind(this), this.#controller?.signal);
+
+    if (isMatch) {
+      this.#animationController?.abort();
+    } else {
+      this.#animationController = new AbortController();
+    }
+
+    onAnimationsEnd(panel, this.#onPanelAnimationsEnd.bind(this), this.#animationController?.signal);
   }
 
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {
