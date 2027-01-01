@@ -156,7 +156,6 @@ export class Accordion {
       panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     });
 
-    this.#animationController = new AbortController();
     this.#element.setAttribute('data-accordion-initialized', '');
   }
 
@@ -261,14 +260,13 @@ export class Accordion {
     }
 
     setSize(shouldOpen);
-
-    if (isMatch) {
-      this.#animationController?.abort();
-    } else {
-      this.#animationController = new AbortController();
-    }
-
-    onAnimationsEnd(panel, this.#onPanelAnimationsEnd.bind(this), this.#animationController?.signal);
+    this.#animationController = new AbortController();
+    isMatch && this.#animationController?.abort();
+    onAnimationsEnd(
+      panel,
+      this.#onPanelAnimationsEnd.bind(this),
+      this.#animationController?.signal,
+    );
   }
 
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {
