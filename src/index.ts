@@ -13,7 +13,7 @@ export class Accordion {
   #settings!: Options;
   #itemElements!: HTMLElement[];
   #triggerElements!: HTMLElement[];
-  #contentElements!: HTMLElement[];
+  #panelElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
   #buttons: Button[] = [];
@@ -32,7 +32,7 @@ export class Accordion {
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Accordion.defaults), options);
     const { selector } = this.#settings;
-    const NOT_NESTED = `:not(:scope ${selector.content} *)`;
+    const NOT_NESTED = `:not(:scope ${selector.panel} *)`;
     this.#itemElements = [
       ...this.#element.querySelectorAll<HTMLElement>(`${selector.item}${NOT_NESTED}`),
     ];
@@ -51,26 +51,26 @@ export class Accordion {
       return;
     }
 
-    this.#contentElements = [
-      ...this.#element.querySelectorAll<HTMLElement>(`${selector.content}${NOT_NESTED}`),
+    this.#panelElements = [
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.panel}${NOT_NESTED}`),
     ];
 
-    if (!this.#contentElements.length) {
-      console.warn('Missing content elements');
+    if (!this.#panelElements.length) {
+      console.warn('Missing panel elements');
       return;
     }
 
     this.#itemElements.forEach((item, i) => {
       const trigger = this.#triggerElements[i];
-      const content = this.#contentElements[i];
+      const panel = this.#panelElements[i];
 
-      if (!trigger || !content) {
+      if (!trigger || !panel) {
         return;
       }
 
-      const binding = { content, item, trigger };
+      const binding = { item, panel, trigger };
 
-      for (const element of [item, trigger, content]) {
+      for (const element of [item, trigger, panel]) {
         this.#bindings.set(element, binding);
       }
     });
@@ -90,29 +90,26 @@ export class Accordion {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#buttons.map((v) => v.destroy());
+    this.#buttons.forEach((v) => v.destroy());
     this.#buttons.length = 0;
 
-    for (const content of this.#contentElements) {
-      this.#onContentAnimationsEnd(content);
+    for (const item of this.#itemElements) {
+      item.removeAttribute('data-closed');
+      item.removeAttribute(`data-open`);
     }
 
-    restoreAttributes([...this.#triggerElements, ...this.#contentElements]);
+    restoreAttributes([...this.#triggerElements, ...this.#panelElements]);
 
-    for (const content of this.#contentElements) {
-      content.removeAttribute('data-hidden');
-      const { style } = content;
-
-      for (const prop of ['width', 'height'] as const) {
-        style.removeProperty(`--accordion-content-${prop}`);
-      }
-
-      style.cssText || content.removeAttribute('style');
+    for (const panel of this.#panelElements) {
+      const { style } = panel;
+      style.removeProperty('--accordion-panel-height');
+      style.removeProperty('--accordion-panel-width');
+      style.cssText || panel.removeAttribute('style');
     }
 
     this.#itemElements.length = 0;
     this.#triggerElements.length = 0;
-    this.#contentElements.length = 0;
+    this.#panelElements.length = 0;
     this.#element.removeAttribute('data-accordion-initialized');
   }
 
@@ -122,30 +119,38 @@ export class Accordion {
 
   #initialize(): void {
     saveAttributes(this.#triggerElements, ['aria-controls', 'aria-label', 'id']);
-    saveAttributes(this.#contentElements, ['aria-labelledby', 'id', 'role']);
+    saveAttributes(this.#panelElements, ['aria-labelledby', 'id', 'role']);
     this.#controller = new AbortController();
     const { signal } = this.#controller;
 
-    this.#triggerElements.forEach((trigger, i) => {
-      const content = this.#contentElements[i];
+    this.#itemElements.forEach((item, i) => {
+      const trigger = this.#triggerElements[i];
 
-      if (!content) {
+      if (!trigger) {
+        return;
+      }
+
+      const isOpen = trigger.ariaExpanded === 'true';
+      item.toggleAttribute('data-closed', !isOpen);
+      item.toggleAttribute('data-open', isOpen);
+
+      const panel = this.#panelElements[i];
+
+      if (!panel) {
         return;
       }
 
       const id = generateBase62Random(4);
-      content.setAttribute('id', content.id || `accordion-content-${id}`);
-      addAttributeToken(trigger, 'aria-controls', content.id);
-      const isOpen = trigger.ariaExpanded === 'true';
+      panel.setAttribute('id', panel.id || `accordion-panel-${id}`);
+      addAttributeToken(trigger, 'aria-controls', panel.id);
       trigger.setAttribute('aria-expanded', `${isOpen}`);
       this.#setLabel(trigger, isOpen);
       trigger.setAttribute('id', trigger.id || `accordion-trigger-${id}`);
       trigger.addEventListener('click', this.#onTriggerClick, { signal });
       this.#buttons.push(new Button(trigger, { internal: true }));
-      addAttributeToken(content, 'aria-labelledby', trigger.id);
-      isOpen || content.setAttribute('data-hidden', '');
-      content.setAttribute('role', 'region');
-      content.addEventListener('beforematch', this.#onContentBeforeMatch, { signal });
+      addAttributeToken(panel, 'aria-labelledby', trigger.id);
+      panel.setAttribute('role', 'region');
+      panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     });
 
     this.#element.setAttribute('data-accordion-initialized', '');
@@ -163,30 +168,27 @@ export class Accordion {
     item && this.#toggle(item, trigger.ariaExpanded === 'false');
   };
 
-  #onContentAnimationsEnd(content: HTMLElement): void {
-    const isOpen = this.#bindings.get(content)?.trigger?.ariaExpanded === 'true';
+  #onPanelAnimationsEnd(panel: HTMLElement): void {
+    const isOpen = this.#bindings.get(panel)?.trigger?.ariaExpanded === 'true';
 
-    if (isOpen) {
-      content.removeAttribute('data-hidden');
-    } else {
-      content.setAttribute('hidden', 'until-found');
+    if (!isOpen) {
+      panel.removeAttribute('data-ending-style');
+      panel.hidden = 'until-found';
     }
 
     const value = isOpen ? 'auto' : '0px';
-
-    for (const prop of ['width', 'height'] as const) {
-      content.style.setProperty(`--accordion-content-${prop}`, value);
-    }
+    panel.style.setProperty('--accordion-panel-height', value);
+    panel.style.setProperty('--accordion-panel-width', value);
   }
 
-  #onContentBeforeMatch = (event: Event): void => {
-    const content = event.currentTarget;
+  #onPanelBeforeMatch = (event: Event): void => {
+    const panel = event.currentTarget;
 
-    if (!(content instanceof HTMLElement)) {
+    if (!(panel instanceof HTMLElement)) {
       return;
     }
 
-    const { item, trigger } = this.#bindings.get(content) ?? {};
+    const { item, trigger } = this.#bindings.get(panel) ?? {};
     item && trigger?.ariaExpanded === 'false' && this.#toggle(item, true);
   };
 
@@ -195,14 +197,9 @@ export class Accordion {
       return;
     }
 
-    if (!item.matches(this.#settings.selector.item) || !this.#bindings.has(item)) {
-      console.warn('Invalid item element');
-      return;
-    }
+    const { trigger, panel } = this.#bindings.get(item) ?? {};
 
-    const { trigger, content } = this.#bindings.get(item) ?? {};
-
-    if (!trigger || !content) {
+    if (!trigger || !panel) {
       return;
     }
 
@@ -232,32 +229,35 @@ export class Accordion {
       item && this.#toggle(item, false, true);
     }
 
+    item.toggleAttribute('data-closed', !shouldOpen);
+    item.toggleAttribute('data-open', shouldOpen);
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
+    panel.toggleAttribute('data-ending-style', !shouldOpen);
+
+    const setSize = (isOpen: boolean) => {
+      panel.style.setProperty('--accordion-panel-height', `${isOpen ? panel.scrollHeight : 0}px`);
+      panel.style.setProperty('--accordion-panel-width', `${isOpen ? panel.scrollWidth : 0}px`);
+    };
 
     if (shouldOpen) {
-      content.removeAttribute('data-hidden');
-      content.hidden = false;
+      panel.setAttribute('data-starting-style', '');
+      panel.hidden = false;
+      const { style } = panel;
+      const property = style.transitionProperty;
+      const priority = style.getPropertyPriority('transition-property');
+      style.setProperty('transition-property', 'none', 'important');
+      setSize(false);
+      void panel.offsetHeight; // Force reflow
+      panel.removeAttribute('data-starting-style');
+      style.setProperty('transition-property', property, priority);
     } else {
-      content.setAttribute('data-hidden', '');
+      setSize(true);
+      void panel.offsetHeight; // Force reflow
     }
 
-    const props = ['width', 'height'] as const;
-    const { style } = content;
-    const prefix = '--accordion-content-';
-    const sizes = { height: content.scrollHeight, width: content.scrollWidth };
-
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? 0 : sizes[prop]}px`);
-    }
-
-    void content.offsetHeight; // Force reflow
-
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? sizes[prop] : 0}px`);
-    }
-
-    onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
+    setSize(shouldOpen);
+    onAnimationsEnd(panel, this.#onPanelAnimationsEnd.bind(this), this.#controller?.signal);
   }
 
   #setLabel(trigger: HTMLElement, isOpen: boolean): void {

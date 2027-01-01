@@ -1,14 +1,14 @@
 export interface AccordionOptions {
   collapsible: boolean;
   selector: {
-    content: string;
     item: string;
+    panel: string;
     trigger: string;
   };
 }
 
 export type Binding = {
-  content: HTMLElement;
   item: HTMLElement;
+  panel: HTMLElement;
   trigger: HTMLElement;
 };
