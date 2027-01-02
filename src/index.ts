@@ -265,7 +265,7 @@ export class Accordion {
     onAnimationsEnd(
       panel,
       this.#onPanelAnimationsEnd.bind(this),
-      !fromBeforeMatch ? this.#controller?.signal : AbortSignal.abort(), // Skip the animation wait to preserve find-in-page highlighting in Chromium.
+      !fromBeforeMatch ? this.#controller?.signal : AbortSignal.abort(), // Skip the animation wait to preserve find-in-page highlighting in Chromium
     );
   }
 
