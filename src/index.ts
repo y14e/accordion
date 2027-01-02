@@ -238,6 +238,7 @@ export class Accordion {
     item.toggleAttribute('data-open', shouldOpen);
     trigger.setAttribute('aria-expanded', `${shouldOpen}`);
     this.#setLabel(trigger, shouldOpen);
+    const isClosing = panel.hasAttribute('data-ending-style');
     panel.toggleAttribute('data-ending-style', !shouldOpen);
 
     const setSize = (isOpen: boolean) => {
@@ -245,7 +246,7 @@ export class Accordion {
       panel.style.setProperty('--accordion-panel-width', `${isOpen ? panel.scrollWidth : 0}px`);
     };
 
-    if (shouldOpen) {
+    if (shouldOpen && !isClosing) {
       panel.setAttribute('data-starting-style', '');
       panel.hidden = false;
       const { style } = panel;
@@ -256,7 +257,7 @@ export class Accordion {
       void panel.offsetHeight; // Force reflow
       panel.removeAttribute('data-starting-style');
       style.setProperty('transition-property', property, priority);
-    } else {
+    } else if (!shouldOpen) {
       setSize(true);
       void panel.offsetHeight; // Force reflow
     }
@@ -265,7 +266,7 @@ export class Accordion {
     onAnimationsEnd(
       panel,
       this.#onPanelAnimationsEnd.bind(this),
-      !fromBeforeMatch ? this.#controller?.signal : AbortSignal.abort(), // Skip the animation wait to preserve find-in-page highlighting in Chromium
+      !fromBeforeMatch ? this.#controller?.signal : AbortSignal.abort(), // Open synchronously on beforematch to preserve find-in-page highlighting in Chromium/WebKit
     );
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "@y14e/accordion",
-  "version": "7.0.5",
+  "version": "7.0.6",
   "description": "WAI-ARIA compliant accordion pattern implementation in TypeScript",
   "keywords": [
     "a11y",
