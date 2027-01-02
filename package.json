@@ -1,6 +1,6 @@
 {
   "name": "@y14e/accordion",
-  "version": "7.0.3",
+  "version": "7.0.4",
   "description": "WAI-ARIA compliant accordion pattern implementation in TypeScript",
   "keywords": [
     "a11y",
@@ -43,14 +43,14 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@y14e/animation": "^2.1.0",
+    "@y14e/animation": "^2.2.0",
     "@y14e/attribute-utils": "^2.0.22",
     "@y14e/basen": "^1.0.15",
     "@y14e/button": "^1.1.3"
   },
   "devDependencies": {
     "bun-types": "latest",
-    "tsup": "^8.0.0",
+    "tsup": "^9.0.0",
     "typescript": "^6.0.3"
   },
   "engines": {
